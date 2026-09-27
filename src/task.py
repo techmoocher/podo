@@ -1,5 +1,4 @@
 from enum import Enum
-from random import choice
 from typing import Any
 
 
@@ -10,39 +9,19 @@ class Status(Enum):
 
 class Task:
 
-    def __init__(self, name: str, desc: str, status: int):
-        """Create a task after validating its name, description, and status.
+    def __init__(self, id: str, name: str, status: int | Status, desc: str):
+        """Initialize a new task.
 
         Args:
-            name: Task name, between 1 and 30 characters.
-            desc: Optional task description, up to 60 characters.
-            status: Numeric status value: -1, 0, or 1.
-
-        Raises:
-            ValueError: If any argument is outside its allowed range.
+            name: Task name, must be between 1 and 30 characters.
+            desc: Task description, up to 60 characters.
+            status: Task status, either an integer or ``Status`` member.
         """
 
-        if status not in [-1, 0, 1]:
-            raise ValueError("Invalid status.")
-        if len(name) == 0 or len(name) > 30:
-            raise ValueError("Name must be between 1 and 30 characters long.")
-        if len(desc) > 60:
-            raise ValueError("Description must be below 60 characters long.")
-
-        self._id        = self._gen_id()
+        self._id        = id
         self._name      = name
         self._desc      = desc
         self._status    = Status(status)
-
-
-    def _gen_id(self) -> str:
-        alphabet = list(range(65, 91)) + list(range(97, 123))
-        
-        new_id = []
-        for i in range(5):
-            new_id.append(chr(choice(alphabet)))
-
-        return "".join(new_id)
 
     def get_id(self) -> str:
         """Return the task ID."""
@@ -56,10 +35,12 @@ class Task:
 
     def get_status(self) -> str:
         """Return the task status."""
+    
         return self._status.name
 
     def get_desc(self) -> str:
         """Return the task description."""
+
         return self._desc
 
     def set_name(self, new_name: str) -> None:
@@ -67,26 +48,16 @@ class Task:
 
         Args:
             new_name: Replacement name, between 1 and 30 characters.
-
-        Raises:
-            ValueError: If the replacement name is empty or too long.
         """
-        if len(new_name) == 0 or len(new_name) > 30:
-            raise ValueError("Name must be between 1 and 30 characters long.")
 
         self._name = new_name
 
-    def set_status(self, new_status: int) -> None:
-        """Update the task status using a numeric status value.
+    def set_status(self, new_status: int | Status) -> None:
+        """Update the task status using an integer or ``Status`` member.
 
         Args:
-            new_status: Numeric status value: -1, 0, or 1.
-
-        Raises:
-            ValueError: If the status value is invalid.
+            new_status: Status value: -1, 0, 1, or the corresponding enum member.
         """
-        if new_status not in [-1, 0, 1]:
-            raise ValueError("Invalid status.")
 
         self._status = Status(new_status)
 
@@ -95,12 +66,7 @@ class Task:
 
         Args:
             new_desc: Replacement description, up to 60 characters.
-
-        Raises:
-            ValueError: If the description is empty or too long.
         """
-        if len(new_desc) == 0 or len(new_desc) > 60:
-            raise ValueError("Description must be below 60 characters long.")
     
         self._desc = new_desc
 
