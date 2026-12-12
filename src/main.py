@@ -1,7 +1,9 @@
 import typer
 from typing import Annotated
 
-from task import Task, Status
+from util import HELP
+
+from task import Status
 from task_manager import TaskManager
 
 
@@ -10,30 +12,21 @@ app = typer.Typer(
     rich_markup_mode = None
 )
 
-HELP = (
-    """
-    Commands:
-        - new_task  ('n'):  Create a new task
-        - del_task  ('d'):  Delete a task
-        - list      ('l'):  List all tasks
-        - list_done ('ld'): List all tasks that are DONE
-        - list_inprogress ('li'): List all tasks that are IN_PROGRESS
-        - list_notstarted ('ln'): List all tasks that are NOT_STARTED
-    """
-)
-
 task_manager = TaskManager()
 
-# def main():
-#     print(
-#         """
-#         Welcome to Podo!
-#         Type 'help' or 'h' for more information."""
-#     )
-#     cmd = input("podo >>> ").strip()
 
-#     if cmd == 'help' or cmd == 'h':
-#         print(HELP)
+def parse_status(value: str) -> Status:
+    value = value.strip().upper()
+
+    try:
+        return Status[value]
+    except KeyError:
+        try:
+            return Status(int(value))
+        except (ValueError, TypeError) as error:
+            raise typer.BadParameter(
+              "Invalid status. Only use NOT_STARTED, IN_PROGRESS, 0, or 1."
+            ) from error
 
 
 @app.command("add")
@@ -50,17 +43,38 @@ def add(
         )
     ] = "",
     status: Annotated[
-        Status, typer.Argument(
-            help = "Task status [NOT_STARTED, IN_PROGRESS, DONE] or [-1, 0, 1]"
+        str, typer.Argument(
+            help = "Task status name or value: <NOT_STARTED|IN_PROGRESS|0|1>"
         )
-    ] = Status.NOT_STARTED
+    ] = "NOT_STARTED"
 ) -> None:
 
-    new_task = task_manager.add_task(name, status, desc)
+    new_task = task_manager.add_task(name, parse_status(status), desc)
 
-    print("Added a new task:")
-    print(new_task)
+    typer.echo("[ADDED A NEW TASK]\n")
+    typer.echo(new_task)
 
+@app.command("delete")
+def delete(
+    id: Annotated[
+        str, typer.Argument(
+            help = "Task ID"
+        )
+    ]
+):
+    pass
+
+@app.command("list")
+def list():
+    pass
+
+@app.command("stats")
+def stats():
+    pass
+
+@app.callback()
+def main() -> None:
+    """Manage tasks from the command line."""
 
 
 if __name__ == "__main__":

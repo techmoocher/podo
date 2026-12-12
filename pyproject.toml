@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "podo"
 version = "0.1.0"
-description = "A simple CLI to-do app"
+description = "a simple to-do app in python"
 requires-python = ">=3.10"
 dependencies = [
 	"typer>=0.27.2",
@@ -15,5 +15,5 @@ dependencies = [
 podo = "main:app"
 
 [tool.setuptools]
-package-dir = {"" = "src"}
-py-modules = ["main", "task", "task_manager"]
+package-dir = { "" = "src" }
+py-modules = [ "main", "task", "task_manager", "util" ]

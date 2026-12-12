@@ -1,29 +1,33 @@
-from random import choice
-
-from task import Task, Status
+import util
+from task import *
 
 
 class TaskManager:
 
     def __init__(self):
-        self._tasks: list[Task] = list()
+        stored_data = util.load_from_json()
+        stored_tasks = stored_data.get("tasks", [])
+
+        self._tasks: list[Task] = [
+            Task(
+                item["ID"],
+                item["Name"],
+                Status[item["Status"]],
+                item.get("Description", "")
+            )
+            for item in stored_tasks
+        ]
 
         self._not_started = 0
         self._in_progress = 0
         self._done = 0
 
-    def _gen_id(self) -> str:
-        alphabet = list(range(65, 91)) + list(range(97, 123))
-            
-        new_id = []
-        for i in range(5):
-            new_id.append(chr(choice(alphabet)))
+        for task in self._tasks:
+            self._update_status_counts(None, Status[task.get_status()])
 
-        new_id = "".join(new_id)
-        if self._search_task(new_id) != -1:
-            return self._gen_id()
-
-        return new_id
+    def _save(self) -> None:
+        util.write_to_json(self._tasks, self._not_started,
+                           self._in_progress, self._done)
 
     def _search_task(self, id):
         start = 0
@@ -32,9 +36,9 @@ class TaskManager:
         while start <= end:
             mid = start + (end - start) // 2
 
-            if self._tasks[mid].get_id() == id:
+            if self._tasks[mid].id == id:
                 return mid
-            elif self._tasks[mid].get_id() > id:
+            elif self._tasks[mid].id > id:
                 end = mid - 1
             else:
                 start = mid + 1
@@ -49,7 +53,7 @@ class TaskManager:
 
     def _update_status_counts(
         self,
-        old_status: Status,
+        old_status: Status | None,
         new_status: Status | None
     ):
 
@@ -68,8 +72,8 @@ class TaskManager:
             self._done += 1
 
     def _get_task(self, id) -> int:
-        if len(id) > 5:
-            raise ValueError("ID cannot be longer than 5 characters.")
+        if len(id) > 6:
+            raise ValueError("ID cannot be longer than 6 characters.")
         
         task_idx = self._search_task(id)
         if task_idx == -1:
@@ -78,12 +82,8 @@ class TaskManager:
         return task_idx
 
 
-    def add_task(
-        self,
-        name: str,
-        status: int | Status = Status.NOT_STARTED,
-        desc: str = ""
-    ) -> Task:
+    def add_task(self, name: str, status: int | Status = Status.NOT_STARTED,
+                 desc: str = "") -> Task:
         """Create and store a task in ID order.
 
         Args:
@@ -119,6 +119,8 @@ class TaskManager:
         elif status == Status.IN_PROGRESS:
             self._in_progress += 1
 
+        self._save()
+
         return new_task
 
     def get_task(self, id) -> Task | None:
@@ -129,12 +131,8 @@ class TaskManager:
 
         return task
 
-    def update_task(
-        self, id: str,
-        new_status: int | Status | None = None,
-        new_name: str | None = None,
-        new_desc: str | None = None
-    ) -> None:
+    def update_task(self, id: str, new_status: int | Status | None = None,
+                    new_name: str | None = None, new_desc: str | None = None) -> None:
         """Update one or more fields on an existing task.
 
         Args:
@@ -146,10 +144,11 @@ class TaskManager:
         Raises:
             ValueError: If the task ID or any replacement value is invalid.
         """
-        if new_status is None and new_name is None and new_desc is None:
+
+        if not (new_status and new_name and new_desc):
             return
 
-        if len(id) > 5:
+        if len(id) > 6:
             raise ValueError("ID cannot be longer than 5 characters.")
         if new_status is not None:
             new_status = self._normalize_status(new_status)
@@ -159,7 +158,7 @@ class TaskManager:
             raise ValueError("Description must be below 60 characters long.")
 
         task = self._get_task(id)
-        old_status = Status[self._tasks[task].get_status()]
+        old_status = Status[self._tasks[task].status()]
 
         if new_status is not None:
             self._tasks[task].set_status(new_status)
@@ -169,12 +168,15 @@ class TaskManager:
         if new_desc is not None:
             self._tasks[task].set_desc(new_desc)
 
+        self._save()
+
     def delete_task(self, id):
         """Delete a task and update the corresponding status counter.
 
         Raises:
             ValueError: If the task ID is invalid or cannot be found.
         """
+
         if len(id) > 5:
             raise ValueError("ID cannot be longer than 5 characters.")
 
@@ -188,18 +190,18 @@ class TaskManager:
         )
         del self._tasks[task]
 
-    def mark_in_progress(self, id):
-        """Mark an existing task as in progress."""
+        self._save()
+
+    def update_status(self, id, new_status: int | Status):
+        """Update the status of an existing task."""
+
+        try:
+            new_status = Status(new_status)
+        except (ValueError, NameError, AttributeError):
+            raise ValueError("Invalid status.")
+
         task = self._get_task(id)
         old_status = Status[self._tasks[task].get_status()]
 
-        self._tasks[task].set_status(Status.IN_PROGRESS)
-        self._update_status_counts(old_status, Status.IN_PROGRESS)
-
-    def mark_done(self, id):
-        """Mark an existing task as done."""
-        task = self._get_task(id)
-        old_status = Status[self._tasks[task].get_status()]
-
-        self._tasks[task].set_status(Status.DONE)
-        self._update_status_counts(old_status, Status.DONE)
+        self._tasks[task].set_status(Status(new_status))
+        self._update_status_counts(old_status, Status(new_status))
