@@ -28,17 +28,16 @@ def load_from_json(filepath: str | Path = DEFAULT_FILEPATH) -> dict:
     except FileNotFoundError:
         return { "tasks": [] }
 
-def write_to_json(data: list,
-                  not_started_count: int, in_progress_count: int, done_count: int,
+def write_to_json(data: list, count_stats: tuple[int, int, int],
                   filepath: str | Path = DEFAULT_FILEPATH) -> None:
 
     filepath = Path(filepath)
     filepath.parent.mkdir(parents=True, exist_ok=True)
 
     serialized_data = {
-        "not_started_count": not_started_count,
-        "in_progress_count": in_progress_count,
-        "done_count": done_count,
+        "not_started_count": count_stats[0],
+        "in_progress_count": count_stats[0],
+        "done_count": count_stats[0],
         "tasks": [ item.export_as_dict() for item in data ]
     }
 
