@@ -1,18 +1,8 @@
-import json
+import json, typer
 from pathlib import Path
 
+from task import Status
 
-HELP = (
-    """
-    Commands:
-        - new_task  ('n'):  Create a new task
-        - del_task  ('d'):  Delete a task
-        - list      ('l'):  List all tasks
-        - list_done ('ld'): List all tasks that are DONE
-        - list_inprogress ('li'): List all tasks that are IN_PROGRESS
-        - list_notstarted ('ln'): List all tasks that are NOT_STARTED
-    """
-)
 
 DEFAULT_FILEPATH = Path.home() / ".podo" / "data.json"
 
@@ -43,3 +33,16 @@ def write_to_json(data: list, count_stats: tuple[int, int, int],
 
     with filepath.open("w", encoding="utf-8") as file:
         json.dump(serialized_data, file, indent=2)
+
+def parse_status(value: str) -> Status:
+    value = value.strip().upper()
+
+    try:
+        return Status[value]
+    except KeyError:
+        try:
+            return Status(int(value))
+        except (ValueError, TypeError) as error:
+            raise typer.BadParameter(
+                "Invalid status. Accepting NOT_STARTED, IN_PROGRESS, DONE, 0, 1, or 2."
+            ) from error
