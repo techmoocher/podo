@@ -1,15 +1,96 @@
 import unittest
+import os
 
 from task import Task, Status
 from task_manager import TaskManager
 
 class TestTaskManager(unittest.TestCase):
 
+    def setUp(self):
+        self.filepath = os.path.join(
+            os.path.dirname(__file__),
+            f"task_manager_test_{os.getpid()}_{id(self)}.json",
+        )
+
+        def remove_test_file():
+            if os.path.exists(self.filepath):
+                os.remove(self.filepath)
+
+        self.addCleanup(remove_test_file)
+        with open(self.filepath, "w", encoding="utf-8") as file:
+            file.write('{"tasks": []}')
+
+        self.manager = TaskManager(self.filepath)
+
     def _check_task(self, target: Task, expected: tuple):
         self.assertEqual(target.id, expected[0])
         self.assertEqual(target.name, expected[1])
         self.assertEqual(target.status, expected[2])
         self.assertEqual(target.desc, expected[3])
+
+    def test_max_sizes_follow_add_update_and_delete(self):
+        longest_task = self.manager.add_task(
+            "long name", Status.NOT_STARTED, "long description"
+        )
+        short_task = self.manager.add_task("x", Status.DONE, "")
+
+        self.assertEqual(self.manager._max_name_size, len("long name"))
+        self.assertEqual(self.manager._max_desc_size, len("long description"))
+        self.assertEqual(self.manager._max_status_size, len("NOT_STARTED"))
+
+        self.manager.update_task(
+            short_task.id,
+            new_name="longer task name",
+            new_desc="longer description",
+            new_status=Status.IN_PROGRESS,
+        )
+        self.assertEqual(self.manager._max_name_size, len("longer task name"))
+        self.assertEqual(self.manager._max_desc_size, len("longer description"))
+        self.assertEqual(self.manager._max_status_size, len("IN_PROGRESS"))
+
+        self.manager.update_task(
+            short_task.id, new_name="x", new_desc="", new_status=Status.DONE
+        )
+        self.assertEqual(self.manager._max_name_size, len("long name"))
+        self.assertEqual(self.manager._max_desc_size, len("long description"))
+        self.assertEqual(self.manager._max_status_size, len("NOT_STARTED"))
+
+        self.manager.delete_task(longest_task.id)
+        self.assertEqual(self.manager._max_name_size, len("x"))
+        self.assertEqual(self.manager._max_desc_size, 0)
+        self.assertEqual(self.manager._max_status_size, len("DONE"))
+
+    def test_list_tasks_filters_statuses_and_includes_separator(self):
+        self.manager.add_task("done-task", Status.DONE)
+        self.manager.add_task("active-task", Status.IN_PROGRESS)
+        self.manager.add_task("waiting-task", Status.NOT_STARTED)
+
+        all_tasks = self.manager.list_tasks()
+        self.assertIn("done-task", all_tasks)
+        self.assertIn("active-task", all_tasks)
+        self.assertIn("waiting-task", all_tasks)
+        self.assertIn("====", all_tasks)
+
+        selected_tasks = self.manager.list_tasks(done=True, in_progress=True)
+        self.assertIn("done-task", selected_tasks)
+        self.assertIn("active-task", selected_tasks)
+        self.assertNotIn("waiting-task", selected_tasks)
+
+    def test_delete_all_resets_and_persists_empty_state(self):
+        self.manager.add_task("first", Status.DONE, "some description")
+        self.manager.add_task("second", Status.IN_PROGRESS, "another description")
+
+        self.assertEqual(self.manager.delete_all(), 2)
+        self.assertEqual(len(self.manager), 0)
+        self.assertEqual(self.manager._done, 0)
+        self.assertEqual(self.manager._in_progress, 0)
+        self.assertEqual(self.manager._not_started, 0)
+        self.assertEqual(self.manager._max_name_size, 0)
+        self.assertEqual(self.manager._max_desc_size, 0)
+        self.assertEqual(self.manager._max_status_size, 0)
+
+        reloaded_manager = TaskManager(self.filepath)
+        self.assertEqual(len(reloaded_manager), 0)
 
     def test_initializing_task(self):
         status_tests = [ Status.NOT_STARTED, Status.IN_PROGRESS, Status.DONE ]
