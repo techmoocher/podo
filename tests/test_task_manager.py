@@ -1,4 +1,5 @@
-import unittest, json, os
+import unittest
+import json, os
 
 from task import Task, Status
 from task_manager import TaskManager

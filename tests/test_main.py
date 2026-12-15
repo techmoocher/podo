@@ -1,4 +1,5 @@
-import json, os, tempfile, unittest
+import unittest
+import json, os, tempfile
 from typer.testing import CliRunner
 
 import main
