@@ -30,9 +30,9 @@ class TestTaskManager(unittest.TestCase):
 
     def test_max_sizes_follow_add_update_and_delete(self):
         longest_task = self.manager.add_task(
-            "long name", Status.NOT_STARTED, "long description"
+            "long name", "long description", status=Status.NOT_STARTED
         )
-        short_task = self.manager.add_task("x", Status.DONE, "")
+        short_task = self.manager.add_task("x", "", status=Status.DONE)
 
         self.assertEqual(self.manager._max_name_size, len("long name"))
         self.assertEqual(self.manager._max_desc_size, len("long description"))
@@ -65,9 +65,9 @@ class TestTaskManager(unittest.TestCase):
         self.assertEqual(self.manager._max_status_size, len("DONE"))
 
     def test_list_tasks_filters_statuses_and_includes_separator(self):
-        self.manager.add_task("done-task", Status.DONE)
-        self.manager.add_task("active-task", Status.IN_PROGRESS)
-        self.manager.add_task("waiting-task", Status.NOT_STARTED)
+        self.manager.add_task("done-task", "", status=Status.DONE)
+        self.manager.add_task("active-task", "", status=Status.IN_PROGRESS)
+        self.manager.add_task("waiting-task", "", status=Status.NOT_STARTED)
 
         all_tasks = self.manager.list_tasks()
         self.assertIn("done-task", all_tasks)
@@ -81,8 +81,10 @@ class TestTaskManager(unittest.TestCase):
         self.assertNotIn("waiting-task", selected_tasks)
 
     def test_delete_all_resets_and_persists_empty_state(self):
-        self.manager.add_task("first", Status.DONE, "some description")
-        self.manager.add_task("second", Status.IN_PROGRESS, "another description")
+        self.manager.add_task("first", "some description", status=Status.DONE)
+        self.manager.add_task(
+            "second", "another description", status=Status.IN_PROGRESS
+        )
 
         self.assertEqual(self.manager.delete_all(), 2)
         self.assertEqual(len(self.manager), 0)
