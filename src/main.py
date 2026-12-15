@@ -61,7 +61,7 @@ def update_task(
     new_desc: Annotated[str, typer.Option("-d", "--desc", show_default=False,
         help="Task description (60 characters or below)."
     )] = "",
-):
+) -> None:
     """Update a task given its ID."""
 
     if not (new_name or new_status or new_desc):
