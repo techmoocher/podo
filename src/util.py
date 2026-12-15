@@ -26,8 +26,8 @@ def write_to_json(data: list, count_stats: tuple[int, int, int],
 
     serialized_data = {
         "not_started_count": count_stats[0],
-        "in_progress_count": count_stats[0],
-        "done_count": count_stats[0],
+        "in_progress_count": count_stats[1],
+        "done_count": count_stats[2],
         "tasks": [ item.export_as_dict() for item in data ]
     }
 
@@ -46,3 +46,11 @@ def parse_status(value: str) -> Status:
             raise typer.BadParameter(
                 "Invalid status. Accepting NOT_STARTED, IN_PROGRESS, DONE, 0, 1, or 2."
             ) from error
+
+def mark_task(task_manager, id: str, status: Status) -> None:
+    try:
+        status = Status(status)
+        task_manager.update_task(id, new_status=status)
+        typer.echo(f"\n[SUCCESS] Marked task {id} as {status.name.replace('_', ' ')}")
+    except ValueError as err:
+        typer.echo(err)
