@@ -51,13 +51,17 @@ class TestTaskManager(unittest.TestCase):
         self.manager.update_task(
             short_task.id, new_name="x", new_desc="", new_status=Status.DONE
         )
+        self.assertEqual(short_task.desc, "longer description")
         self.assertEqual(self.manager._max_name_size, len("long name"))
-        self.assertEqual(self.manager._max_desc_size, len("long description"))
+        self.assertEqual(self.manager._max_desc_size, len("longer description"))
         self.assertEqual(self.manager._max_status_size, len("NOT_STARTED"))
+
+        self.manager.update_task(short_task.id, new_desc="short")
+        self.assertEqual(self.manager._max_desc_size, len("long description"))
 
         self.manager.delete_task(longest_task.id)
         self.assertEqual(self.manager._max_name_size, len("x"))
-        self.assertEqual(self.manager._max_desc_size, 0)
+        self.assertEqual(self.manager._max_desc_size, len("short"))
         self.assertEqual(self.manager._max_status_size, len("DONE"))
 
     def test_list_tasks_filters_statuses_and_includes_separator(self):
