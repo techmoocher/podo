@@ -41,7 +41,7 @@ class TestTaskManager(unittest.TestCase):
             short_task.id,
             new_name="longer task name",
             new_desc="longer description",
-            new_status=Status.IN_PROGRESS,
+            new_status=Status.IN_PROGRESS
         )
         self.assertEqual(self.manager._max_name_size, len("longer task name"))
         self.assertEqual(self.manager._max_desc_size, len("longer description"))
@@ -62,6 +62,51 @@ class TestTaskManager(unittest.TestCase):
         self.assertEqual(self.manager._max_name_size, len("x"))
         self.assertEqual(self.manager._max_desc_size, len("short"))
         self.assertEqual(self.manager._max_status_size, len("DONE"))
+
+    def _assert_invalid_update_preserves_state(self, **update):
+        task = self.manager.add_task("unchanged", "keep this", Status.NOT_STARTED)
+        task_state = (task.name, task.status, task.desc)
+        counts = (
+            self.manager.not_started,
+            self.manager.in_progress,
+            self.manager.done
+        )
+        max_sizes = (
+            self.manager._max_name_size,
+            self.manager._max_desc_size,
+            self.manager._max_status_size
+        )
+        with open(self.filepath, "r", encoding="utf-8") as file:
+            saved_data = json.load(file)
+
+        with self.assertRaises(ValueError):
+            self.manager.update_task(task.id, new_status=Status.DONE, **update)
+
+        self.assertEqual((task.name, task.status, task.desc), task_state)
+        self.assertEqual(
+            (
+                self.manager.not_started,
+                self.manager.in_progress,
+                self.manager.done
+            ),
+            counts
+        )
+        self.assertEqual(
+            (
+                self.manager._max_name_size,
+                self.manager._max_desc_size,
+                self.manager._max_status_size
+            ),
+            max_sizes
+        )
+        with open(self.filepath, "r", encoding="utf-8") as file:
+            self.assertEqual(json.load(file), saved_data)
+
+    def test_invalid_name_does_not_partially_update_task(self):
+        self._assert_invalid_update_preserves_state(new_name="x" * 31)
+
+    def test_invalid_description_does_not_partially_update_task(self):
+        self._assert_invalid_update_preserves_state(new_desc="x" * 61)
 
     def test_list_tasks_filters_statuses_and_includes_separator(self):
         self.manager.add_task("done-task", "", status=Status.DONE)
@@ -108,14 +153,14 @@ class TestTaskManager(unittest.TestCase):
 
         self.assertEqual(
             (self.manager.not_started, self.manager.in_progress, self.manager.done),
-            (1, 1, 1),
+            (1, 1, 1)
         )
 
         self.manager.update_task(not_started_task.id, new_status=Status.DONE)
         self.manager.delete_task(in_progress_task.id)
         self.assertEqual(
             (self.manager.not_started, self.manager.in_progress, self.manager.done),
-            (0, 0, 2),
+            (0, 0, 2)
         )
 
         with open(self.filepath, "r+", encoding="utf-8") as file:
@@ -131,7 +176,7 @@ class TestTaskManager(unittest.TestCase):
         self.assertEqual(
             (reloaded_manager.not_started, reloaded_manager.in_progress,
              reloaded_manager.done),
-            (2, 1, 0),
+            (2, 1, 0)
         )
 
     def test_initializing_task(self):
