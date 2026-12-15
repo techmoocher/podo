@@ -97,9 +97,7 @@ class TestTaskManager(unittest.TestCase):
 
         for status in status_tests:
             test = ("testme", "test podo", status, "test podo for prod")
-
             new_task = Task(test[0], test[1], status, test[3])
-
             self._check_task(new_task, test)
 
 
