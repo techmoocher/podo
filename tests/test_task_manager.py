@@ -1,5 +1,4 @@
-import unittest
-import os
+import unittest, json, os
 
 from task import Task, Status
 from task_manager import TaskManager
@@ -97,6 +96,43 @@ class TestTaskManager(unittest.TestCase):
 
         reloaded_manager = TaskManager(self.filepath)
         self.assertEqual(len(reloaded_manager), 0)
+
+    def test_status_counts_track_changes_and_load_saved_counts(self):
+        not_started_task = self.manager.add_task(
+            "waiting", "", status=Status.NOT_STARTED
+        )
+        in_progress_task = self.manager.add_task(
+            "active", "", status=Status.IN_PROGRESS
+        )
+        self.manager.add_task("done", "", status=Status.DONE)
+
+        self.assertEqual(
+            (self.manager.not_started, self.manager.in_progress, self.manager.done),
+            (1, 1, 1),
+        )
+
+        self.manager.update_task(not_started_task.id, new_status=Status.DONE)
+        self.manager.delete_task(in_progress_task.id)
+        self.assertEqual(
+            (self.manager.not_started, self.manager.in_progress, self.manager.done),
+            (0, 0, 2),
+        )
+
+        with open(self.filepath, "r+", encoding="utf-8") as file:
+            stored_data = json.load(file)
+            stored_data["not_started_count"] = 2
+            stored_data["in_progress_count"] = 1
+            stored_data["done_count"] = 0
+            file.seek(0)
+            json.dump(stored_data, file)
+            file.truncate()
+
+        reloaded_manager = TaskManager(self.filepath)
+        self.assertEqual(
+            (reloaded_manager.not_started, reloaded_manager.in_progress,
+             reloaded_manager.done),
+            (2, 1, 0),
+        )
 
     def test_initializing_task(self):
         status_tests = [ Status.NOT_STARTED, Status.IN_PROGRESS, Status.DONE ]
