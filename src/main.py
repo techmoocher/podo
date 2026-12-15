@@ -75,7 +75,7 @@ def update_task(
         typer.echo(err)
 
 
-@app.command("delete")
+@app.command("delete-task")
 @app.command("del", hidden=True)
 def delete(
     id: Annotated[str, typer.Argument(help="Task ID.")] = "",
